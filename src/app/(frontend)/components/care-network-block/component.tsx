@@ -69,7 +69,7 @@ export function CareNetworkBlock({
               return (
                 <li
                   key={item.id ?? index}
-                  className="absolute flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full bg-white p-3 text-center shadow-md"
+                  className="absolute flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-ds-accent-yellow bg-white p-3 text-center shadow-md"
                   style={{ left: `${x}%`, top: `${y}%` }}
                 >
                   <Icon className="h-6 w-6 mb-1 text-ds-pastille-green" aria-hidden />
@@ -89,7 +89,7 @@ export function CareNetworkBlock({
             return (
               <li
                 key={item.id ?? index}
-                className="flex items-center gap-3 rounded-xl bg-white p-3 shadow-md"
+                className="flex items-center gap-3 rounded-xl border border-ds-accent-yellow bg-white p-3 shadow-md"
               >
                 <Icon className="h-5 w-5 flex-shrink-0 text-ds-pastille-green" aria-hidden />
                 <span className="min-w-0 break-words text-sm font-light text-ds-dark-blue">
