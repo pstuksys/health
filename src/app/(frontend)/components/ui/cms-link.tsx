@@ -12,15 +12,31 @@ export type CMSLinkProps = {
   fullWidth?: boolean
 }
 
-export function CMSLink({
-  href,
-  children,
+export function CMSLink({ href, children, external = false, ...style }: CMSLinkProps) {
+  const classes = cmsLinkClassName(style)
+
+  if (external) {
+    return (
+      <Link href={href} className={classes} target="_blank" rel="noopener noreferrer">
+        {children}
+      </Link>
+    )
+  }
+
+  return (
+    <Link href={href} className={classes}>
+      {children}
+    </Link>
+  )
+}
+
+// CMSLink's look, for a <button> that should match it (e.g. one that opens a pop-up)
+export function cmsLinkClassName({
   variant = 'primary',
   size = 'md',
   className,
-  external = false,
   fullWidth = false,
-}: CMSLinkProps) {
+}: Pick<CMSLinkProps, 'variant' | 'size' | 'className' | 'fullWidth'>) {
   const baseClasses = cn(
     'inline-flex items-center justify-center font-semibold transition-all duration-200',
     fullWidth && 'w-full',
@@ -43,24 +59,10 @@ export function CMSLink({
     default: '',
   }
 
-  const classes = cn(
+  return cn(
     baseClasses,
     variant === 'ghost' ? 'px-0 py-0' : sizeClasses[size],
     variantClasses[variant],
     className,
-  )
-
-  if (external) {
-    return (
-      <Link href={href} className={classes} target="_blank" rel="noopener noreferrer">
-        {children}
-      </Link>
-    )
-  }
-
-  return (
-    <Link href={href} className={classes}>
-      {children}
-    </Link>
   )
 }

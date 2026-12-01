@@ -1,12 +1,14 @@
 import React from 'react'
-import { CMSLink } from '../ui'
+import { CMSLink, cmsLinkClassName } from '../ui/cms-link'
+import { QuestionnaireButton } from '../questionnaire-block/component'
+import type { Questionnaire } from '@/payload-types'
 import { resolveLinkHref } from '@/lib/navigation'
 
 const DOWNLOAD_LINKS = {
   'ipd-referral-form': '/api/downloads/ipd-referral-form',
 } as const
 
-type LinkType = 'internal' | 'external' | keyof typeof DOWNLOAD_LINKS
+type LinkType = 'internal' | 'external' | 'questionnaire' | keyof typeof DOWNLOAD_LINKS
 
 type ButtonBlockProps = {
   label: string
@@ -20,6 +22,7 @@ type ButtonBlockProps = {
   external?: {
     href: string
   }
+  questionnaire?: number | Questionnaire | null
 }
 
 export function ButtonBlock({
@@ -29,7 +32,20 @@ export function ButtonBlock({
   linkType,
   internal,
   external,
+  questionnaire,
 }: ButtonBlockProps) {
+  if (linkType === 'questionnaire') {
+    return (
+      <div className="my-4">
+        <QuestionnaireButton
+          questionnaire={questionnaire}
+          label={label}
+          className={cmsLinkClassName({ variant, size })}
+        />
+      </div>
+    )
+  }
+
   const resolvedHref =
     linkType === 'ipd-referral-form'
       ? DOWNLOAD_LINKS[linkType]

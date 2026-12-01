@@ -1,6 +1,8 @@
 import type { CollectionConfig, Field, NumberFieldSingleValidation } from 'payload'
 import { number } from 'payload/shared'
+import { BOOKING_MODAL_HASH } from '@/lib/booking-modal'
 import { cacheTags, revalidateCacheTags } from '@/lib/cache-tags'
+import { QUESTIONNAIRE_DEFAULTS } from '../app/(frontend)/components/questionnaire-block/defaults'
 import {
   checkResultRanges,
   type ScoringQuestion,
@@ -146,7 +148,8 @@ const resultsField: Field = {
       type: 'text',
       required: true,
       admin: {
-        description: 'One sentence summing up the result, e.g. "Your answers suggest a low risk of sleep apnoea."',
+        description:
+          'One sentence summing up the result, e.g. "Your answers suggest a low risk of sleep apnoea."',
       },
     },
     {
@@ -164,7 +167,7 @@ export const Questionnaires: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'updatedAt'],
     description:
-      'Self-check questionnaires such as the sleep screener. Visitors answer the questions, their answers add up to a score, and the score decides which result they see. Answers are never saved or tracked. To show a questionnaire, add the Questionnaire block to a page and pick it there.',
+      'Self-check questionnaires such as the sleep screener. Visitors answer the questions, their answers add up to a score, and the score decides which result they see. Answers are never saved or tracked. To show a questionnaire, add the Questionnaire block to a page and pick it there, or set a hero button to open it as a pop-up.',
   },
   labels: { singular: 'Questionnaire', plural: 'Questionnaires' },
   access: {
@@ -187,6 +190,101 @@ export const Questionnaires: CollectionConfig = {
         description:
           'Only for finding it in the admin and in the Questionnaire block; visitors don’t see it.',
       },
+    },
+    {
+      type: 'collapsible',
+      label: 'Text around the questions',
+      admin: {
+        description:
+          'Shown everywhere this questionnaire appears: in the Questionnaire block on a page, in its pop-up, and in pop-ups opened from buttons such as the hero button.',
+      },
+      fields: [
+        {
+          name: 'title',
+          label: 'Heading',
+          type: 'text',
+          defaultValue: QUESTIONNAIRE_DEFAULTS.title,
+          admin: { description: 'Heading shown above the questions.' },
+        },
+        {
+          name: 'description',
+          label: 'Intro',
+          type: 'textarea',
+          defaultValue: QUESTIONNAIRE_DEFAULTS.description,
+          admin: {
+            description: 'Short intro under the heading: what this is and how long it takes.',
+          },
+        },
+        {
+          name: 'cta',
+          label: 'Call to action button',
+          type: 'group',
+          admin: {
+            description:
+              'The button visitors see next to their result, e.g. "Book a call with our doctor". Leave the button text empty to hide the button.',
+          },
+          fields: [
+            {
+              name: 'label',
+              label: 'Button text',
+              type: 'text',
+              defaultValue: QUESTIONNAIRE_DEFAULTS.cta.label,
+            },
+            {
+              name: 'linkType',
+              label: 'Where the button goes',
+              type: 'radio',
+              defaultValue: QUESTIONNAIRE_DEFAULTS.cta.linkType,
+              options: [
+                { label: 'A page on this site', value: 'internal' },
+                { label: 'A web address (or the booking pop-up)', value: 'external' },
+              ],
+            },
+            {
+              name: 'internal',
+              label: false,
+              type: 'group',
+              admin: { condition: (_, siblingData) => siblingData?.linkType === 'internal' },
+              fields: [
+                {
+                  name: 'relation',
+                  label: 'Page',
+                  type: 'relationship',
+                  relationTo: ['pages', 'blogs'],
+                  admin: { description: 'Page or blog post the button opens.' },
+                },
+              ],
+            },
+            {
+              name: 'external',
+              label: false,
+              type: 'group',
+              admin: { condition: (_, siblingData) => siblingData?.linkType === 'external' },
+              fields: [
+                {
+                  name: 'href',
+                  label: 'Web address',
+                  type: 'text',
+                  defaultValue: QUESTIONNAIRE_DEFAULTS.cta.external.href,
+                  admin: {
+                    description: `Full address such as https://example.com. Keep ${BOOKING_MODAL_HASH} to open the "Book a video consultation" pop-up instead.`,
+                  },
+                },
+              ],
+            },
+          ],
+        },
+        {
+          name: 'disclaimer',
+          label: 'Small print',
+          type: 'textarea',
+          defaultValue: QUESTIONNAIRE_DEFAULTS.disclaimer,
+          admin: {
+            description:
+              'Shown under the questions. Use it to reassure visitors: this is not a medical diagnosis, and their answers are not saved, sent or tracked (true for every questionnaire on this site). Leave empty to hide it, though keeping it is recommended.',
+          },
+        },
+      ],
     },
     {
       name: 'sections',

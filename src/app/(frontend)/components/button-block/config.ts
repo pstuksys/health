@@ -1,4 +1,5 @@
 import type { Field } from 'payload'
+import { questionnaireLinkField } from '../questionnaire-block/config'
 
 export const buttonBlockFields: Field[] = [
   {
@@ -48,12 +49,14 @@ export const buttonBlockFields: Field[] = [
       { label: 'Internal', value: 'internal' },
       { label: 'External', value: 'external' },
       { label: 'IPD referral form download', value: 'ipd-referral-form' },
+      { label: 'Questionnaire (opens as a pop-up)', value: 'questionnaire' },
     ],
     admin: {
       description:
-        'Choose whether to link to an internal page, external URL, or trigger the IPD referral form download',
+        'Choose whether to link to an internal page, external URL, trigger the IPD referral form download, or open a questionnaire (such as the sleep screener) in a pop-up window',
     },
   },
+  questionnaireLinkField,
   {
     name: 'internal',
     type: 'group',

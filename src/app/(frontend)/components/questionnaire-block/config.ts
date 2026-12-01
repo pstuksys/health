@@ -1,5 +1,19 @@
 import type { Field } from 'payload'
-import { BOOKING_MODAL_HASH } from '@/lib/booking-modal'
+import { QUESTIONNAIRE_DEFAULTS } from './defaults'
+
+// For buttons whose link type can be "questionnaire": the questionnaire the button opens in a
+// pop-up (hero buttons, the Button block)
+export const questionnaireLinkField: Field = {
+  name: 'questionnaire',
+  type: 'relationship',
+  relationTo: 'questionnaires',
+  label: 'Questionnaire',
+  admin: {
+    description:
+      'The questionnaire the button opens. Its heading, intro, result button and small print are edited on the questionnaire itself, under Questionnaires.',
+    condition: (_, siblingData) => siblingData?.linkType === 'questionnaire',
+  },
+}
 
 export const questionnaireBlockFields: Field[] = [
   {
@@ -9,89 +23,31 @@ export const questionnaireBlockFields: Field[] = [
     required: true,
     admin: {
       description:
-        'The questions and results to show. Pick one, or create a new one under Questionnaires first.',
+        'The questionnaire to show. Its heading, intro, result button and small print are edited on the questionnaire itself, under Questionnaires.',
     },
   },
   {
-    name: 'title',
-    type: 'text',
-    defaultValue: 'Free sleep screener',
-    admin: { description: 'Heading shown above the questions.' },
-  },
-  {
-    name: 'description',
-    type: 'textarea',
-    defaultValue:
-      'Answer a few quick questions to find out whether your symptoms may be linked to a sleep disorder. It takes less than a minute.',
-    admin: { description: 'Short intro under the heading: what this is and how long it takes.' },
-  },
-  {
-    name: 'cta',
-    label: 'Call to action button',
-    type: 'group',
-    admin: {
-      description:
-        'The button visitors see next to their result, e.g. "Book a call with our doctor". Leave the button text empty to hide the button.',
-    },
-    fields: [
-      {
-        name: 'label',
-        label: 'Button text',
-        type: 'text',
-        defaultValue: 'Book a call with our doctor',
-      },
-      {
-        name: 'linkType',
-        label: 'Where the button goes',
-        type: 'radio',
-        defaultValue: 'external',
-        options: [
-          { label: 'A page on this site', value: 'internal' },
-          { label: 'A web address (or the booking pop-up)', value: 'external' },
-        ],
-      },
-      {
-        name: 'internal',
-        label: false,
-        type: 'group',
-        admin: { condition: (_, siblingData) => siblingData?.linkType === 'internal' },
-        fields: [
-          {
-            name: 'relation',
-            label: 'Page',
-            type: 'relationship',
-            relationTo: ['pages', 'blogs'],
-            admin: { description: 'Page or blog post the button opens.' },
-          },
-        ],
-      },
-      {
-        name: 'external',
-        label: false,
-        type: 'group',
-        admin: { condition: (_, siblingData) => siblingData?.linkType === 'external' },
-        fields: [
-          {
-            name: 'href',
-            label: 'Web address',
-            type: 'text',
-            defaultValue: BOOKING_MODAL_HASH,
-            admin: {
-              description: `Full address such as https://example.com. Keep ${BOOKING_MODAL_HASH} to open the "Book a video consultation" pop-up instead.`,
-            },
-          },
-        ],
-      },
+    name: 'display',
+    label: 'How to show it',
+    type: 'radio',
+    defaultValue: 'inline',
+    options: [
+      { label: 'On the page', value: 'inline' },
+      { label: 'As a pop-up (visitors click a button to open it)', value: 'modal' },
     ],
-  },
-  {
-    name: 'disclaimer',
-    type: 'textarea',
-    defaultValue:
-      'This screener is not a diagnosis. Your answers stay in your browser and are not stored or sent anywhere.',
     admin: {
       description:
-        'Small print under the questionnaire. Use it to reassure visitors: this is not a medical diagnosis, and their answers are not saved, sent or tracked (true for every questionnaire on this site). Leave empty to hide it, though keeping it is recommended.',
+        'On the page: the questions sit right in the page. As a pop-up: the page shows a short box with a button, and the questions open in a window on top, like the booking pop-up.',
+    },
+  },
+  {
+    name: 'buttonLabel',
+    label: 'Pop-up button text',
+    type: 'text',
+    defaultValue: QUESTIONNAIRE_DEFAULTS.buttonLabel,
+    admin: {
+      condition: (_, siblingData) => siblingData?.display === 'modal',
+      description: 'Text on the button that opens the pop-up.',
     },
   },
 ]

@@ -97,6 +97,7 @@
       "brace-expansion@1": "^1.1.21",
       "brace-expansion@2": "^2.1.7",
       "browserslist@4": "^4.28.7",
+      "cross-spawn@7": "^7.1.0",
       "fast-copy@3": "^3.1.0",
       "fast-uri@3": "^3.1.9",
       "flatted@3": "^3.4.2",
@@ -119,7 +120,7 @@
       "undici@6": "^6.29.1",
       "undici@7": "^7.30.1",
       "vite@7": "^7.3.6",
-      "ws@8": "^8.21.0"
+      "ws@8": "^8.23.0"
     }
   },
   "overrides": {

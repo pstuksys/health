@@ -1,4 +1,4 @@
-import type { CollectionConfig, Block } from 'payload'
+import type { CollectionConfig, Block, Field } from 'payload'
 import { previewUrl } from '../lib/preview'
 import type { Page } from '@/payload-types'
 import { HERO_OVERLAY_DARKNESS_OPTIONS, HERO_TEXT_COLOR_OPTIONS } from '../lib/hero-config'
@@ -61,7 +61,10 @@ import { buttonFields } from '../app/(frontend)/components/button/config'
 import { splitInfoGridBlockFields } from '../app/(frontend)/components/split-info-grid-block/config'
 import { trustBadgesBlockFields } from '../app/(frontend)/components/trust-badges-block/config'
 import { iconRowBlockFields } from '../app/(frontend)/components/icon-row-block/config'
-import { questionnaireBlockFields } from '../app/(frontend)/components/questionnaire-block/config'
+import {
+  questionnaireBlockFields,
+  questionnaireLinkField,
+} from '../app/(frontend)/components/questionnaire-block/config'
 import { careNetworkBlockFields } from '../app/(frontend)/components/care-network-block/config'
 import { educationHubArticlesFields } from '../app/(frontend)/components/education-hub-articles/config'
 import { cacheTags, revalidateCacheTags } from '@/lib/cache-tags'
@@ -95,6 +98,24 @@ const carouselBlock: Block = { slug: 'carousel', fields: carouselFields }
 const twoCardBlock: Block = { slug: 'twoCardBlock', fields: twoCardBlockFields }
 const fullWidthBannerBlock: Block = { slug: 'fullWidthBanner', fields: fullWidthBannerFields }
 const parallaxHeroBlock: Block = { slug: 'parallaxHero', fields: parallaxHeroFields }
+
+// Where a hero button goes; shared by the primary and secondary hero buttons
+const heroLinkTypeField: Field = {
+  name: 'linkType',
+  type: 'select',
+  label: 'Link Type',
+  options: [
+    { label: 'Internal', value: 'internal' },
+    { label: 'External', value: 'external' },
+    { label: 'Questionnaire (opens as a pop-up)', value: 'questionnaire' },
+  ],
+  defaultValue: 'internal',
+  admin: {
+    description:
+      'Internal: a page or blog post on this site. External: a web address. Questionnaire: the button opens a questionnaire, such as the sleep screener, in a pop-up window.',
+  },
+}
+
 const singleCardBlock: Block = { slug: 'singleCard', fields: singleCardFields }
 const servicesBannerBlock: Block = {
   slug: 'servicesBannerBlock',
@@ -541,17 +562,8 @@ export const Pages: CollectionConfig = {
                   required: false,
                   admin: { description: 'Button text' },
                 },
-                {
-                  name: 'linkType',
-                  type: 'select',
-                  label: 'Link Type',
-                  options: [
-                    { label: 'Internal', value: 'internal' },
-                    { label: 'External', value: 'external' },
-                  ],
-                  defaultValue: 'internal',
-                  admin: { description: 'Choose between internal page/blog or external URL' },
-                },
+                heroLinkTypeField,
+                questionnaireLinkField,
                 {
                   name: 'internal',
                   type: 'group',
@@ -614,17 +626,8 @@ export const Pages: CollectionConfig = {
                   type: 'text',
                   admin: { description: 'Button text' },
                 },
-                {
-                  name: 'linkType',
-                  type: 'select',
-                  label: 'Link Type',
-                  options: [
-                    { label: 'Internal', value: 'internal' },
-                    { label: 'External', value: 'external' },
-                  ],
-                  defaultValue: 'internal',
-                  admin: { description: 'Choose between internal page/blog or external URL' },
-                },
+                heroLinkTypeField,
+                questionnaireLinkField,
                 {
                   name: 'internal',
                   type: 'group',
