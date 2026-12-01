@@ -3,7 +3,6 @@
 import { useEffect, useState, useMemo } from 'react'
 import Image from 'next/image'
 import { ChevronDown } from 'lucide-react'
-import { CMSLink } from '@/app/(frontend)/components/ui/cms-link'
 import {
   getHeroTextColorClass,
   getHeroAlignmentClasses,
@@ -16,8 +15,16 @@ import { cn } from '@/lib/utils'
 import { ConsistentHTML } from '../safe-html/component'
 import { RichText } from '@/app/(frontend)/components/ui/rich-text'
 import { SleepDisorderStatsCard } from '../sleep-disorder-stats-card/component'
-import type { Page } from '@/payload-types'
-type CTAButton = { label: string; href: string; variant?: 'primary' | 'secondary' }
+import type { Page, Questionnaire } from '@/payload-types'
+import { CMSLink, cmsLinkClassName } from '@/app/(frontend)/components/ui/cms-link'
+import { QuestionnaireButton } from '@/app/(frontend)/components/questionnaire-block/component'
+type CTAButton = {
+  label: string
+  href: string
+  variant?: 'primary' | 'secondary'
+  // Set when the button opens a questionnaire pop-up instead of linking somewhere
+  questionnaire?: number | Questionnaire | null
+}
 
 type HeroSectionProps = {
   subtitle?: Page['content'] | string
@@ -155,14 +162,25 @@ export function HeroSection({
                   )}
                 />
               ))}
-            {(ctaButton?.label && ctaButton?.href) ||
-            (secondaryCTA?.label && secondaryCTA?.href) ? (
+            {(ctaButton?.label && (ctaButton.href || ctaButton.questionnaire)) ||
+            (secondaryCTA?.label && (secondaryCTA.href || secondaryCTA.questionnaire)) ? (
               <div
                 className={cn(
                   'flex flex-col sm:flex-row gap-4 w-full sm:w-auto',
                   alignmentClasses.buttons,
                 )}
               >
+                {ctaButton?.label && ctaButton.questionnaire && (
+                  <QuestionnaireButton
+                    questionnaire={ctaButton.questionnaire}
+                    label={ctaButton.label}
+                    className={cmsLinkClassName({
+                      variant: ctaButton.variant === 'secondary' ? 'secondary' : 'primary',
+                      size: 'lg',
+                      className: 'w-full sm:w-auto text-center',
+                    })}
+                  />
+                )}
                 {ctaButton?.label && ctaButton?.href && (
                   <CMSLink
                     href={ctaButton.href}
@@ -173,6 +191,20 @@ export function HeroSection({
                   >
                     {ctaButton.label}
                   </CMSLink>
+                )}
+                {secondaryCTA?.label && secondaryCTA.questionnaire && (
+                  <QuestionnaireButton
+                    questionnaire={secondaryCTA.questionnaire}
+                    label={secondaryCTA.label}
+                    className={cmsLinkClassName({
+                      variant: 'outline',
+                      size: 'lg',
+                      className: cn(
+                        'w-full sm:w-auto text-center',
+                        'border-white text-white hover:bg-white hover:text-ds-dark-blue',
+                      ),
+                    })}
+                  />
                 )}
                 {secondaryCTA?.label && secondaryCTA?.href && (
                   <CMSLink

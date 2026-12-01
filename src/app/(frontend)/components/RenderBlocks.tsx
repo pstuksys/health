@@ -406,11 +406,15 @@ export function deriveGlobalHeroProps(page: Page) {
   const ctaButton = heroCTAButton
     ? {
         label: heroCTAButton.label || '',
-        href: resolveLinkHref({
-          linkType: heroCTAButton.linkType,
-          internal: heroCTAButton.internal,
-          external: heroCTAButton.external,
-        }),
+        ...(heroCTAButton.linkType === 'questionnaire'
+          ? { href: '', questionnaire: heroCTAButton.questionnaire }
+          : {
+              href: resolveLinkHref({
+                linkType: heroCTAButton.linkType,
+                internal: heroCTAButton.internal,
+                external: heroCTAButton.external,
+              }),
+            }),
         variant: heroCTAButton.variant || 'primary',
       }
     : undefined
@@ -418,11 +422,15 @@ export function deriveGlobalHeroProps(page: Page) {
   const secondaryCTA = heroSecondaryCTA
     ? {
         label: heroSecondaryCTA.label || '',
-        href: resolveLinkHref({
-          linkType: heroSecondaryCTA.linkType,
-          internal: heroSecondaryCTA.internal,
-          external: heroSecondaryCTA.external,
-        }),
+        ...(heroSecondaryCTA.linkType === 'questionnaire'
+          ? { href: '', questionnaire: heroSecondaryCTA.questionnaire }
+          : {
+              href: resolveLinkHref({
+                linkType: heroSecondaryCTA.linkType,
+                internal: heroSecondaryCTA.internal,
+                external: heroSecondaryCTA.external,
+              }),
+            }),
       }
     : undefined
 
