@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto'
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-vercel-postgres'
 import { questionnairePresets } from '../lib/questionnaires/presets'
 
@@ -108,9 +109,46 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_questionnaires_fk" FOREIGN KEY ("questionnaires_id") REFERENCES "public"."questionnaires"("id") ON DELETE cascade ON UPDATE no action;
   CREATE INDEX "payload_locked_documents_rels_questionnaires_id_idx" ON "payload_locked_documents_rels" USING btree ("questionnaires_id");`)
 
-  // Built-in questionnaire (IPD-9): STOP-Bang and Insomnia as one Sleep screener
-  for (const data of questionnairePresets) {
-    await payload.create({ collection: 'questionnaires', data, req })
+  // Built-in questionnaire (IPD-9): STOP-Bang and Insomnia as one Sleep screener.
+  // Inserted with plain SQL into the tables created above, not payload.create: the Local API
+  // writes every column of the *current* Questionnaires schema, which later migrations add to,
+  // so it fails on a fresh database where those columns don't exist yet.
+  const newRowId = () => randomBytes(12).toString('hex')
+
+  for (const preset of questionnairePresets) {
+    const { rows } = await db.execute<{ id: number }>(
+      sql`INSERT INTO "questionnaires" ("name") VALUES (${preset.name}) RETURNING "id"`,
+    )
+    const questionnaireId = rows[0].id
+
+    for (const [sectionIndex, section] of preset.sections.entries()) {
+      const sectionId = newRowId()
+      await db.execute(sql`
+        INSERT INTO "questionnaires_sections" ("_order", "_parent_id", "id", "title")
+        VALUES (${sectionIndex + 1}, ${questionnaireId}, ${sectionId}, ${section.title})`)
+
+      for (const [questionIndex, question] of section.questions.entries()) {
+        const questionId = newRowId()
+        await db.execute(sql`
+          INSERT INTO "questionnaires_sections_questions" ("_order", "_parent_id", "id", "text")
+          VALUES (${questionIndex + 1}, ${sectionId}, ${questionId}, ${question.text})`)
+
+        for (const [answerIndex, answer] of question.answers.entries()) {
+          await db.execute(sql`
+            INSERT INTO "questionnaires_sections_questions_answers" ("_order", "_parent_id", "id", "label", "points")
+            VALUES (${answerIndex + 1}, ${questionId}, ${newRowId()}, ${answer.label}, ${answer.points})`)
+        }
+      }
+
+      for (const [resultIndex, result] of section.results.entries()) {
+        await db.execute(sql`
+          INSERT INTO "questionnaires_sections_results"
+            ("_order", "_parent_id", "id", "label", "level", "min_score", "max_score", "headline", "content")
+          VALUES (${resultIndex + 1}, ${sectionId}, ${newRowId()}, ${result.label}, ${result.level},
+            ${result.minScore}, ${result.maxScore}, ${result.headline},
+            ${result.content ? JSON.stringify(result.content) : null}::jsonb)`)
+      }
+    }
   }
 }
 
