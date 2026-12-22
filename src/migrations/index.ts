@@ -47,6 +47,7 @@ import * as migration_20261020_180012_booking_modal_embed from './20261020_18001
 import * as migration_20261118_184011_sleep_care_icons from './20261118_184011_sleep_care_icons';
 import * as migration_20261122_160352_sleep_screener from './20261122_160352_sleep_screener';
 import * as migration_20261201_200614_questionnaire_popups from './20261201_200614_questionnaire_popups';
+import * as migration_20261222_172601_admin_redirects from './20261222_172601_admin_redirects';
 
 export const migrations = [
   {
@@ -292,6 +293,11 @@ export const migrations = [
   {
     up: migration_20261201_200614_questionnaire_popups.up,
     down: migration_20261201_200614_questionnaire_popups.down,
-    name: '20261201_200614_questionnaire_popups'
+    name: '20261201_200614_questionnaire_popups',
+  },
+  {
+    up: migration_20261222_172601_admin_redirects.up,
+    down: migration_20261222_172601_admin_redirects.down,
+    name: '20261222_172601_admin_redirects'
   },
 ];

@@ -59,6 +59,9 @@ importers:
       '@payloadcms/plugin-form-builder':
         specifier: 3.90.2
         version: 3.90.2(@types/react@19.2.18)(monaco-editor@0.52.2)(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.63.0)(@types/node@22.16.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.77.4))(payload@3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)
+      '@payloadcms/plugin-redirects':
+        specifier: 3.90.2
+        version: 3.90.2(payload@3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5))
       '@payloadcms/plugin-search':
         specifier: 3.90.2
         version: 3.90.2(@types/react@19.2.18)(graphql@16.11.0)(monaco-editor@0.52.2)(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.63.0)(@types/node@22.16.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.77.4))(payload@3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)
@@ -1538,6 +1541,11 @@ packages:
       payload: 3.90.2
       react: ^19.0.1 || ^19.1.2 || ^19.2.1
       react-dom: ^19.0.1 || ^19.1.2 || ^19.2.1
+
+  '@payloadcms/plugin-redirects@3.90.2':
+    resolution: {integrity: sha512-OEhHJwDfkLuXi7tvcMQWmil4USYPPfeMMIXdjPf0OHrFH+H2JICsGJ6Wx+GSQn5YJcEXjeD7Hm4MaqkAiysjfg==}
+    peerDependencies:
+      payload: 3.90.2
 
   '@payloadcms/plugin-search@3.90.2':
     resolution: {integrity: sha512-hGj+RQp4J9W67+q6NfN5Vw4+/3fNOPEOV6C9Lt03BM4b0R5MlAaBx2mHXHJLX68ds+Q0jZdsE4NA2ccO52JQaQ==}
@@ -6373,6 +6381,11 @@ snapshots:
       - next
       - supports-color
       - typescript
+
+  '@payloadcms/plugin-redirects@3.90.2(payload@3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5))':
+    dependencies:
+      '@payloadcms/translations': 3.90.2
+      payload: 3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5)
 
   '@payloadcms/plugin-search@3.90.2(@types/react@19.2.18)(graphql@16.11.0)(monaco-editor@0.52.2)(next@16.4.6(@babel/core@7.29.7)(@playwright/test@1.63.0)(@types/node@22.16.4)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(sass@1.77.4))(payload@3.90.2(bufferutil@4.0.9)(graphql@16.11.0)(typescript@5.9.3)(utf-8-validate@6.0.5))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3)':
     dependencies:
