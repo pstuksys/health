@@ -11,13 +11,37 @@ const RESERVED_PREFIXES = ['/admin', '/api', '/_next']
 const normalizeFrom: FieldHook = ({ value }) =>
   typeof value === 'string' && value.trim() ? normalizeRedirectPath(value) : value
 
-const validateFrom: TextFieldSingleValidation = (value) => {
+const validateFrom: TextFieldSingleValidation = async (value, { id, req }) => {
   if (!value || !value.trim()) return 'Enter the old address.'
   const path = normalizeRedirectPath(value)
   if (path === '/') return 'The home page cannot be redirected.'
   if (RESERVED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
     return 'This address is used by the site itself and cannot be redirected.'
   }
+
+  // If another redirect already sends visitors here, this one would chain onto it.
+  // Stored web addresses aren't normalised, so compare them here (the list is small).
+  if (req?.payload) {
+    const { docs } = await req.payload.find({
+      collection: 'redirects',
+      where: {
+        and: [{ 'to.type': { equals: 'custom' } }, ...(id ? [{ id: { not_equals: id } }] : [])],
+      },
+      limit: 0,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    const pointingHere = docs.find((doc) => {
+      const url = doc.to?.url?.trim()
+      return url?.startsWith('/') && !isProtocolRelative(url) && normalizeRedirectPath(url) === path
+    })
+    if (pointingHere) {
+      return `${path} is where another redirect (${pointingHere.from}) sends visitors. Change that redirect instead.`
+    }
+  }
+
   return true
 }
 
