@@ -4339,7 +4339,7 @@ export interface Redirect {
           value: number | Blog;
         } | null);
     /**
-     * Either a path on this site starting with "/" (e.g. /sleep-assessment) or a full link starting with "https://". Full links to this website are saved as paths.
+     * Either a path on this site starting with "/" (e.g. /sleep-assessment) or a full link starting with "https://". Full links to this website are saved as paths. Capital letters matter (/Feedback is not /feedback), so for a page or article on this site it is safer to choose "A page or article on this site" above.
      */
     url?: string | null;
   };
