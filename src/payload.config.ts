@@ -2,6 +2,7 @@ import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { searchPlugin } from '@payloadcms/plugin-search'
+import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { vercelPostgresAdapter } from '@payloadcms/db-vercel-postgres'
 import { resendAdapter } from '@payloadcms/email-resend'
 import {
@@ -33,6 +34,7 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Blogs } from './collections/Blogs'
 import { Questionnaires } from './collections/Questionnaires'
+import { redirectsPluginConfig } from './collections/Redirects'
 import { Header } from './globals/Header'
 import { Footer } from './globals/Footer'
 import { EducationHub } from './globals/EducationHub'
@@ -226,5 +228,6 @@ export default buildConfig({
     searchPlugin({
       collections: ['pages', 'blogs'],
     }),
+    redirectsPlugin(redirectsPluginConfig),
   ],
 })

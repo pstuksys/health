@@ -7,6 +7,7 @@ import {
   deriveGlobalHeroProps,
 } from '@/app/(frontend)/components/RenderBlocks'
 import { getPage, generateMetadataBySlug } from '@/lib/page-utils'
+import { redirectIfConfigured } from '@/lib/cms/redirects'
 import type { Page } from '@/payload-types'
 import { cn } from '@/lib/utils'
 
@@ -102,8 +103,8 @@ export default async function DynamicPage(props: { params: Promise<{ slug: strin
 }
 
 /**
- * Only a missing page is a 404. CMS/DB errors propagate to error.tsx so a
- * transient failure isn't cached as "not found".
+ * Only a missing page is a 404 (after checking the admin Redirects). CMS/DB
+ * errors propagate to error.tsx so a transient failure isn't cached as "not found".
  */
 async function loadPage(props: { params: Promise<{ slug: string[] }> }): Promise<Page> {
   const params = await props.params
@@ -111,6 +112,8 @@ async function loadPage(props: { params: Promise<{ slug: string[] }> }): Promise
 
   // Filter out system requests that should not be handled by this route
   if (isSystemRequest(slug)) {
+    // Old site files (e.g. a PDF) can still be redirected
+    await redirectIfConfigured(`/${slug}`)
     notFound()
   }
 
@@ -121,6 +124,7 @@ async function loadPage(props: { params: Promise<{ slug: string[] }> }): Promise
     if (!slug.includes('.') && !slug.startsWith('_')) {
       console.warn(`Page not found for slug: ${slug}`)
     }
+    await redirectIfConfigured(`/${slug}`)
     notFound()
   }
 

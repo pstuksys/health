@@ -414,13 +414,23 @@ export const Pages: CollectionConfig = {
       async ({ doc }) => {
         const page = doc as Page | undefined
         if (page?._status && page._status !== 'published') return
-        await revalidateCacheTags([cacheTags.pages, cacheTags.page(page?.slug ?? '')])
+        await revalidateCacheTags([
+          cacheTags.pages,
+          cacheTags.page(page?.slug ?? ''),
+          // Redirects that point at a page follow its address
+          cacheTags.redirects,
+        ])
       },
     ],
     afterDelete: [
       async ({ doc }) => {
         const page = doc as Page | undefined
-        await revalidateCacheTags([cacheTags.pages, cacheTags.page(page?.slug ?? '')])
+        await revalidateCacheTags([
+          cacheTags.pages,
+          cacheTags.page(page?.slug ?? ''),
+          // Redirects that point at a page follow its address
+          cacheTags.redirects,
+        ])
       },
     ],
   },
