@@ -1,7 +1,7 @@
 import type { Field, FieldHook, TextFieldSingleValidation } from 'payload'
 import type { RedirectsPluginConfig } from '@payloadcms/plugin-redirects/types'
 import { cacheTags, revalidateCacheTags } from '@/lib/cache-tags'
-import { normalizeRedirectPath } from '@/lib/redirects'
+import { isProtocolRelative, normalizeRedirectPath } from '@/lib/redirects'
 
 const isEditor = (role?: string) => role === 'editor' || role === 'admin'
 const roleOf = (user: unknown) => (user as { role?: string } | null | undefined)?.role
@@ -21,17 +21,42 @@ const validateFrom: TextFieldSingleValidation = (value) => {
   return true
 }
 
-const validateUrl: TextFieldSingleValidation = (value, { siblingData, data }) => {
+const validateUrl: TextFieldSingleValidation = async (value, { siblingData, data, id, req }) => {
   if ((siblingData as { type?: string } | undefined)?.type !== 'custom') return true
   const url = value?.trim()
   if (!url) return 'Enter the new address.'
+  // "//site.com" and "/\site.com" are treated by browsers as links to another website
+  if (isProtocolRelative(url)) {
+    return 'Use a single "/" for a page on this site, or "https://" for another website.'
+  }
   if (!url.startsWith('/') && !/^https?:\/\//i.test(url)) {
     return 'Start with "/" for a page on this site (e.g. /sleep-assessment) or "https://" for another website.'
   }
+  if (!url.startsWith('/')) return true
+
+  const target = normalizeRedirectPath(url)
   const from = (data as { from?: string } | undefined)?.from
-  if (from && url.startsWith('/') && normalizeRedirectPath(url) === normalizeRedirectPath(from)) {
+  if (from && target === normalizeRedirectPath(from)) {
     return 'The new address is the same as the old one, which would loop forever.'
   }
+
+  // Pointing at another redirect's old address would chain (A→B→C) or loop (A→B→A)
+  if (req?.payload) {
+    const { docs } = await req.payload.find({
+      collection: 'redirects',
+      where: {
+        and: [{ from: { equals: target } }, ...(id ? [{ id: { not_equals: id } }] : [])],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    })
+    if (docs.length) {
+      return `${target} already redirects somewhere else. Point this redirect straight to the final page instead.`
+    }
+  }
+
   return true
 }
 

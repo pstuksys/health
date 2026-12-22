@@ -25,6 +25,14 @@ function safeDecode(value: string): string {
 }
 
 /**
+ * "//site.com" and "/\site.com" look like paths but browsers open them as
+ * another website, so they are never accepted as a page on this site.
+ */
+export function isProtocolRelative(url: string): boolean {
+  return /^\/[/\\]/.test(url.trim())
+}
+
+/**
  * Turn whatever an editor pastes ("https://www.site.co.uk/Old-Page/?x=1",
  * "old-page", "/old-page/") into one comparable form: "/old-page".
  * Query strings and #fragments are ignored, letters are lower-cased.
@@ -59,7 +67,7 @@ export function resolveRedirectDestination(doc: RedirectDoc): string | null {
 
   if (to.type === 'custom') {
     const url = to.url?.trim()
-    if (!url) return null
+    if (!url || isProtocolRelative(url)) return null
     if (ABSOLUTE_URL.test(url) || url.startsWith('/')) return url
     return `/${url}`
   }

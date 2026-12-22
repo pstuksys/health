@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeRedirectPath, redirectKind, resolveRedirectDestination } from '@/lib/redirects'
+import {
+  isProtocolRelative,
+  normalizeRedirectPath,
+  redirectKind,
+  resolveRedirectDestination,
+} from '@/lib/redirects'
 import type { Blog, Page } from '@/payload-types'
 
 describe('normalizeRedirectPath', () => {
@@ -76,6 +81,13 @@ describe('resolveRedirectDestination', () => {
     expect(custom('https://example.com/x')).toBe('https://example.com/x')
     expect(custom('  ')).toBeNull()
   })
+
+  it('refuses protocol-relative links that would leave the site', () => {
+    const custom = (url: string) =>
+      resolveRedirectDestination({ from: '/old', type: '301', to: { type: 'custom', url } })
+    expect(custom('//evil.com/x')).toBeNull()
+    expect(custom('/\\evil.com')).toBeNull()
+  })
 })
 
 describe('redirectKind', () => {
@@ -83,5 +95,18 @@ describe('redirectKind', () => {
     expect(redirectKind('302')).toBe('temporary')
     expect(redirectKind('301')).toBe('permanent')
     expect(redirectKind(undefined)).toBe('permanent')
+  })
+})
+
+describe('isProtocolRelative', () => {
+  it.each([
+    ['//evil.com', true],
+    ['/\\evil.com', true],
+    [' //evil.com', true],
+    ['/contact-us', false],
+    ['https://example.com', false],
+    ['contact-us', false],
+  ])('%s -> %s', (url, expected) => {
+    expect(isProtocolRelative(url)).toBe(expected)
   })
 })
