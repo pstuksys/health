@@ -4,6 +4,13 @@ import { unstable_cache } from 'next/cache'
 import type { Payload, Where } from 'payload'
 import type { Blog, Page, Header, Footer, EducationHub } from '@/payload-types'
 import { CACHE_REVALIDATE_SECONDS, cacheTags } from '@/lib/cache-tags'
+import {
+  normalizeRedirectPath,
+  redirectKind,
+  resolveRedirectDestination,
+  type RedirectDoc,
+  type ResolvedRedirect,
+} from '@/lib/redirects'
 
 /**
  * Single source of truth for Payload CMS client
@@ -239,6 +246,50 @@ export async function getEducationHub(): Promise<EducationHub | null> {
   const cached = unstable_cache(() => fetchEducationHub(false), ['payload:getEducationHub'], {
     revalidate: CACHE_REVALIDATE_SECONDS,
     tags: [cacheTags.educationHub],
+  })
+
+  return cached()
+}
+
+export type RedirectEntry = ResolvedRedirect & { from: string }
+
+/**
+ * Fetch every admin redirect with its destination worked out. The list is
+ * small, so it is cached whole and looked up in memory.
+ */
+async function fetchRedirects(): Promise<RedirectEntry[]> {
+  return queryWithRetry('Fetch redirects', async () => {
+    const payload = await getPayloadClient()
+    const { docs } = await payload.find({
+      collection: 'redirects',
+      depth: 1,
+      limit: 0,
+      pagination: false,
+      populate: {
+        pages: { slug: true },
+        blogs: { slug: true },
+      },
+    })
+
+    return docs.flatMap((doc) => {
+      const redirectDoc = doc as RedirectDoc
+      const destination = resolveRedirectDestination(redirectDoc)
+      if (!redirectDoc.from || !destination) return []
+      return [
+        {
+          from: normalizeRedirectPath(redirectDoc.from),
+          destination,
+          kind: redirectKind(redirectDoc.type),
+        },
+      ]
+    })
+  })
+}
+
+export async function getRedirects(): Promise<RedirectEntry[]> {
+  const cached = unstable_cache(fetchRedirects, ['payload:getRedirects'], {
+    revalidate: CACHE_REVALIDATE_SECONDS,
+    tags: [cacheTags.redirects],
   })
 
   return cached()

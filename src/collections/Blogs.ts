@@ -11,7 +11,7 @@ export const Blogs: CollectionConfig = {
       async ({ doc }) => {
         const blog = doc as Blog | undefined
         if (blog?._status && blog._status !== 'published') return
-        const tags = [cacheTags.blogs, cacheTags.blog(blog?.slug ?? '')]
+        const tags = [cacheTags.blogs, cacheTags.blog(blog?.slug ?? ''), cacheTags.redirects]
         if (blog?.category) tags.push(cacheTags.blogCategory(blog.category))
         await revalidateCacheTags(tags)
       },
@@ -19,7 +19,7 @@ export const Blogs: CollectionConfig = {
     afterDelete: [
       async ({ doc }) => {
         const blog = doc as Blog | undefined
-        const tags = [cacheTags.blogs, cacheTags.blog(blog?.slug ?? '')]
+        const tags = [cacheTags.blogs, cacheTags.blog(blog?.slug ?? ''), cacheTags.redirects]
         if (blog?.category) tags.push(cacheTags.blogCategory(blog.category))
         await revalidateCacheTags(tags)
       },

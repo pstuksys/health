@@ -6,6 +6,7 @@ import { ChevronRight, Clock } from 'lucide-react'
 import { RichText } from '@/app/(frontend)/components/ui/rich-text'
 import { mediaToUrl } from '@/lib/media'
 import { getBlogBySlug, getEducationHub } from '@/lib/cms/payload-client'
+import { redirectIfConfigured } from '@/lib/cms/redirects'
 import { getHubTopicForCategory } from '@/lib/education-hub/constants'
 import { resolveEducationHubSettings } from '@/lib/education-hub/resolve-settings'
 import { KeyTakeaways } from '@/app/(frontend)/components/key-takeaways/component'
@@ -25,7 +26,11 @@ export default async function BlogPage(props: BlogPageParams) {
   const [blog, global] = await Promise.all([getBlogBySlug(slug, 2), getEducationHub()])
   const settings = resolveEducationHubSettings(global)
 
-  if (!blog) return notFound()
+  if (!blog) {
+    // Also matches redirects saved for the old /blog/ address (see redirectIfConfigured)
+    await redirectIfConfigured(`/education-hub/${slug}`)
+    return notFound()
+  }
 
   if (blog.linkType === 'external' && blog.externalUrl) {
     redirect(blog.externalUrl)

@@ -9,6 +9,7 @@ export const cacheTags = {
   header: 'payload:global:header',
   footer: 'payload:global:footer',
   educationHub: 'payload:global:education-hub',
+  redirects: 'payload:redirects',
 }
 
 export const CACHE_REVALIDATE_SECONDS = DAY_IN_SECONDS

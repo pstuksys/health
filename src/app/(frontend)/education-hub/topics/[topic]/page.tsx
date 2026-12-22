@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { Blog } from '@/payload-types'
 import { ScrollPostCards } from '@/app/(frontend)/components/scroll-post-cards/component'
 import { getBlogsByCategories, getEducationHub } from '@/lib/cms/payload-client'
+import { redirectIfConfigured } from '@/lib/cms/redirects'
 import { resolveEducationHubSettings, resolveTopicSettings } from '@/lib/education-hub/resolve-settings'
 import { EducationHubHero } from '@/app/(frontend)/components/education-hub/hero/component'
 import { EducationHubTrustPillars } from '@/app/(frontend)/components/education-hub/trust-pillars/component'
@@ -36,7 +37,10 @@ export default async function EducationHubTopicPage(props: TopicPageParams) {
   const settings = resolveEducationHubSettings(global)
   const topic = resolveTopicSettings(global, topicId)
 
-  if (!topic) return notFound()
+  if (!topic) {
+    await redirectIfConfigured(`/education-hub/topics/${topicId}`)
+    return notFound()
+  }
 
   const blogs = await getBlogsByCategories(topic.categories, BLOGS_PER_TOPIC)
 
