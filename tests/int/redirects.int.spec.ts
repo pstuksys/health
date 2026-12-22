@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canonicalRedirectPath,
+  encodeRedirectDestination,
   isProtocolRelative,
+  redirectPathAliases,
+  siteHosts,
+  toSitePath,
   normalizeRedirectPath,
   redirectKind,
   resolveRedirectDestination,
@@ -108,5 +113,62 @@ describe('isProtocolRelative', () => {
     ['contact-us', false],
   ])('%s -> %s', (url, expected) => {
     expect(isProtocolRelative(url)).toBe(expected)
+  })
+})
+
+describe('toSitePath', () => {
+  const hosts = siteHosts('http://localhost:3000')
+
+  it.each([
+    ['https://www.ipdiagnostics.co.uk/contact-us', '/contact-us'],
+    ['https://ipdiagnostics.co.uk/contact-us?x=1#form', '/contact-us?x=1#form'],
+    ['HTTPS://WWW.IPDIAGNOSTICS.CO.UK', '/'],
+    ['http://localhost:3000/sleep', '/sleep'],
+    ['https://example.com/x', 'https://example.com/x'],
+    ['https://ipdiagnostics.co.uk.evil.com/x', 'https://ipdiagnostics.co.uk.evil.com/x'],
+    ['  /contact-us ', '/contact-us'],
+  ])('%s -> %s', (input, expected) => {
+    expect(toSitePath(input, hosts)).toBe(expected)
+  })
+})
+
+describe('/blog and /education-hub are one address', () => {
+  it('canonicalises /blog to /education-hub', () => {
+    expect(canonicalRedirectPath('/blog/Foo/')).toBe('/education-hub/foo')
+    expect(canonicalRedirectPath('/blog')).toBe('/education-hub')
+    expect(canonicalRedirectPath('/blogger')).toBe('/blogger')
+    expect(canonicalRedirectPath('/education-hub/foo')).toBe('/education-hub/foo')
+  })
+
+  it('lists both spellings as aliases, including nested old addresses', () => {
+    expect(redirectPathAliases('/education-hub/2019/05/post')).toEqual([
+      '/education-hub/2019/05/post',
+      '/blog/2019/05/post',
+    ])
+    expect(redirectPathAliases('/blog/foo')).toEqual(['/blog/foo', '/education-hub/foo'])
+    expect(redirectPathAliases('/old-page')).toEqual(['/old-page'])
+    expect(redirectPathAliases('/blogger')).toEqual(['/blogger'])
+  })
+})
+
+describe('encodeRedirectDestination', () => {
+  it.each([
+    ['/café menu', '/caf%C3%A9%20menu'],
+    ['/caf%C3%A9', '/caf%C3%A9'],
+    ['/a?q=1 2#top', '/a?q=1%202#top'],
+    ['https://example.com/ünï', 'https://example.com/%C3%BCn%C3%AF'],
+    ['/中文', '/%E4%B8%AD%E6%96%87'],
+  ])('%s -> %s', (input, expected) => {
+    expect(encodeRedirectDestination(input)).toBe(expected)
+  })
+
+  it('turns a full link to this site into a path when resolving', () => {
+    expect(
+      resolveRedirectDestination({
+        from: '/old',
+        type: '301',
+        to: { type: 'custom', url: 'https://www.ipdiagnostics.co.uk/Contact Us' },
+      }),
+    ).toBe('/Contact%20Us')
   })
 })

@@ -27,8 +27,8 @@ export default async function BlogPage(props: BlogPageParams) {
   const settings = resolveEducationHubSettings(global)
 
   if (!blog) {
-    // next.config sends /blog/* here, so redirects saved for old /blog/ addresses count too
-    await redirectIfConfigured(`/education-hub/${slug}`, `/blog/${slug}`)
+    // Also matches redirects saved for the old /blog/ address (see redirectIfConfigured)
+    await redirectIfConfigured(`/education-hub/${slug}`)
     return notFound()
   }
 

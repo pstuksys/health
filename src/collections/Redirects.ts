@@ -1,7 +1,15 @@
 import type { Field, FieldHook, TextFieldSingleValidation } from 'payload'
 import type { RedirectsPluginConfig } from '@payloadcms/plugin-redirects/types'
 import { cacheTags, revalidateCacheTags } from '@/lib/cache-tags'
-import { isProtocolRelative, normalizeRedirectPath } from '@/lib/redirects'
+import {
+  canonicalRedirectPath,
+  encodeRedirectDestination,
+  isAbsoluteUrl,
+  isProtocolRelative,
+  normalizeRedirectPath,
+  redirectPathAliases,
+  toSitePath,
+} from '@/lib/redirects'
 
 const isEditor = (role?: string) => role === 'editor' || role === 'admin'
 const roleOf = (user: unknown) => (user as { role?: string } | null | undefined)?.role
@@ -19,23 +27,45 @@ const validateFrom: TextFieldSingleValidation = async (value, { id, req }) => {
     return 'This address is used by the site itself and cannot be redirected.'
   }
 
-  // If another redirect already sends visitors here, this one would chain onto it.
-  // Stored web addresses aren't normalised, so compare them here (the list is small).
+  // /blog itself is sent to the Education Hub by the site, so a redirect would never run
+  if (path === '/blog') return '/blog already goes to the Education Hub and cannot be redirected.'
+
   if (req?.payload) {
+    const notThis = id ? [{ id: { not_equals: id } }] : []
+
+    // /blog/x and /education-hub/x are the same address on this site
+    const twins = redirectPathAliases(path).filter((alias) => alias !== path)
+    if (twins.length) {
+      const { docs: twinDocs } = await req.payload.find({
+        collection: 'redirects',
+        where: { and: [{ from: { in: twins } }, ...notThis] },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+        req,
+      })
+      if (twinDocs.length) {
+        return `There is already a redirect for this address (${twinDocs[0].from}): old /blog/ addresses open the Education Hub.`
+      }
+    }
+
+    // If another redirect already sends visitors here, this one would chain onto it.
+    // Older saved addresses may be full links, so compare them here (the list is small).
     const { docs } = await req.payload.find({
       collection: 'redirects',
-      where: {
-        and: [{ 'to.type': { equals: 'custom' } }, ...(id ? [{ id: { not_equals: id } }] : [])],
-      },
+      where: { and: [{ 'to.type': { equals: 'custom' } }, ...notThis] },
       limit: 0,
       pagination: false,
       depth: 0,
       overrideAccess: true,
       req,
     })
+    const target = canonicalRedirectPath(path)
     const pointingHere = docs.find((doc) => {
-      const url = doc.to?.url?.trim()
-      return url?.startsWith('/') && !isProtocolRelative(url) && normalizeRedirectPath(url) === path
+      const url = doc.to?.url ? toSitePath(doc.to.url) : ''
+      return (
+        url.startsWith('/') && !isProtocolRelative(url) && canonicalRedirectPath(url) === target
+      )
     })
     if (pointingHere) {
       return `${path} is where another redirect (${pointingHere.from}) sends visitors. Change that redirect instead.`
@@ -45,22 +75,28 @@ const validateFrom: TextFieldSingleValidation = async (value, { id, req }) => {
   return true
 }
 
+// Full links to this site are saved as paths, so the loop checks below see them
+const sameSiteUrlToPath: FieldHook = ({ value }) =>
+  typeof value === 'string' && value.trim() ? toSitePath(value) : value
+
 const validateUrl: TextFieldSingleValidation = async (value, { siblingData, data, id, req }) => {
   if ((siblingData as { type?: string } | undefined)?.type !== 'custom') return true
-  const url = value?.trim()
+  const url = value ? toSitePath(value) : ''
   if (!url) return 'Enter the new address.'
   // "//site.com" and "/\site.com" are treated by browsers as links to another website
   if (isProtocolRelative(url)) {
     return 'Use a single "/" for a page on this site, or "https://" for another website.'
   }
-  if (!url.startsWith('/') && !/^https?:\/\//i.test(url)) {
+  if (!url.startsWith('/') && !isAbsoluteUrl(url)) {
     return 'Start with "/" for a page on this site (e.g. /sleep-assessment) or "https://" for another website.'
   }
+  if (!encodeRedirectDestination(url)) return 'This address is not a valid link.'
+  // Links to other websites can't loop back into our redirects
   if (!url.startsWith('/')) return true
 
-  const target = normalizeRedirectPath(url)
+  const target = canonicalRedirectPath(url)
   const from = (data as { from?: string } | undefined)?.from
-  if (from && target === normalizeRedirectPath(from)) {
+  if (from && target === canonicalRedirectPath(from)) {
     return 'The new address is the same as the old one, which would loop forever.'
   }
 
@@ -69,7 +105,10 @@ const validateUrl: TextFieldSingleValidation = async (value, { siblingData, data
     const { docs } = await req.payload.find({
       collection: 'redirects',
       where: {
-        and: [{ from: { equals: target } }, ...(id ? [{ id: { not_equals: id } }] : [])],
+        and: [
+          { from: { in: redirectPathAliases(target) } },
+          ...(id ? [{ id: { not_equals: id } }] : []),
+        ],
       },
       limit: 1,
       depth: 0,
@@ -77,7 +116,7 @@ const validateUrl: TextFieldSingleValidation = async (value, { siblingData, data
       req,
     })
     if (docs.length) {
-      return `${target} already redirects somewhere else. Point this redirect straight to the final page instead.`
+      return `${docs[0].from} already redirects somewhere else. Point this redirect straight to the final page instead.`
     }
   }
 
@@ -124,10 +163,11 @@ function customizeToField(field: Field): Field {
           ...subField,
           label: 'New address',
           validate: validateUrl,
+          hooks: { ...subField.hooks, beforeValidate: [sameSiteUrlToPath] },
           admin: {
             ...subField.admin,
             description:
-              'Either a path on this site starting with "/" (e.g. /sleep-assessment) or a full link to another website starting with "https://".',
+              'Either a path on this site starting with "/" (e.g. /sleep-assessment) or a full link starting with "https://". Full links to this website are saved as paths.',
           },
         } as Field
       }
